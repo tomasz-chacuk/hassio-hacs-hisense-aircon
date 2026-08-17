@@ -272,16 +272,27 @@ class AcDevice(Device):
   def queue_command(self, name: str, value) -> None:
     # Home Assistant climate commands do not always include a separate power command.
     # Furthermore, turn_on doesn't send the right command...
+    restore_temp = None
     if name == 't_work_mode':
       if value == 'OFF':
         # Pass the command to t_power instead of t_work_mode.
         name = 't_power'
       else:
+        if self.get_power() == Power.OFF:
+          # The device firmware resets t_temp to its own default (79F / 26C)
+          # when powered on, discarding the previously set target. Remember
+          # the last known target so it can be re-sent after power-on.
+          restore_temp = self.get_property('t_temp')
         # Also turn on the AC (if it hasn't already).
         super().queue_command('t_power', 'ON')
 
     # Run base.
     super().queue_command(name, value)
+
+    if restore_temp is not None:
+      # Re-send the pre-power-on target temperature, overriding the firmware
+      # default that the unit applies on power-on.
+      super().queue_command('t_temp', restore_temp)
 
     # Handle turning on FastColdHeat
     if name == 't_temp_heatcold' and value == 'ON':

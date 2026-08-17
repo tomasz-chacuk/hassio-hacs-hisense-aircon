@@ -219,8 +219,14 @@ class HisenseClimate(HisenseEntity, ClimateEntity):
     self.async_write_ha_state()
 
   async def async_turn_on(self) -> None:
-    """Turn the device on."""
-    await self.async_set_hvac_mode(HVACMode.AUTO)
+    """Turn the device on.
+
+    Defaults to COOL rather than AUTO so that generic turn-on commands
+    (voice assistants, HomeKit/Google exports, climate.turn_on) behave like
+    pressing the cool button, with the temp-restore logic in AcDevice
+    keeping the previously set target.
+    """
+    await self.async_set_hvac_mode(HVACMode.COOL)
 
   async def async_turn_off(self) -> None:
     """Turn the device off."""
